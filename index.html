@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Улитка Ули · Логарифмическая функция · А</title>
+<style>
+:root{--bg:#f3f7fb;--card:#fff;--ink:#1f2d3d;--blue:#2d6cdf;--green:#2e9e5b;--orange:#f08a24;--soft:#e6eefb}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:22px}
+.wrap{max-width:820px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:20px;padding:20px;box-shadow:0 2px 10px #0001;margin-bottom:16px}
+h1{font-size:34px;margin:6px 0}h2{font-size:28px;margin:4px 0 12px}
+button{font:inherit;border:none;border-radius:16px;padding:16px 22px;margin:6px;cursor:pointer;background:var(--blue);color:#fff;min-width:140px;min-height:64px}
+button:hover{filter:brightness(1.08)}button:focus{outline:4px solid #ffd54a}
+button.alt{background:#fff;color:var(--ink);border:3px solid var(--blue)}
+button.big{font-size:30px;min-width:220px;min-height:110px}
+button.ok{background:var(--green)}button.soft{background:var(--soft);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+.msg{min-height:56px;font-size:26px;text-align:center;margin:10px 0;font-weight:600}
+.good{color:var(--green)}.try{color:var(--orange)}
+.stars{font-size:32px;text-align:center;letter-spacing:4px}
+.emoji{font-size:90px;text-align:center;line-height:1.1}
+.prog{height:16px;background:var(--soft);border-radius:8px;overflow:hidden;margin:8px 0}
+.prog>i{display:block;height:100%;background:var(--green);width:0;transition:width .4s}
+table{border-collapse:collapse;width:100%;font-size:19px}td,th{border:2px solid #cbd7ea;padding:8px;text-align:center}
+input[type=text],input[type=number]{font:inherit;padding:12px;border:3px solid var(--blue);border-radius:12px;width:180px;text-align:center}
+.small{font-size:17px;color:#51627a}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+#balloon{font-size:130px;transition:transform .25s;display:inline-block}
+.hint{background:#fff8e1;border-radius:12px;padding:10px;font-size:20px}
+@media print{.top,button,.small,#rep ~ *{display:none!important}body{background:#fff;font-size:16px}.card{box-shadow:none}.card:not(#rep){display:none}input,select{border:none!important}}</style></head><body><div class="wrap">
+<div class="top"><h1>🐌 Улитка Ули · А</h1><div><button class="soft" onclick="home()">🏠 Меню</button><button class="soft" id="vc" onclick="toggleVoice()">🗣️ Озвучка вкл.</button><button class="soft" onclick="glossary()">📖 Словарик</button><button class="soft" id="snd" onclick="toggleSound()">🔇 Звуки выкл.</button></div></div>
+<div id="app"></div>
+<p class="small">Тут нельзя проиграть. Кнопка «🔊 Прочитать» читает текст вслух; озвучку можно выключить вверху. Ошибся — попробуй ещё раз. Подсказка всегда рядом.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);const app=$('app');
+let sound=false,stars=0,AC;
+function beep(f,d=0.15){if(!sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=0.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function toggleSound(){sound=!sound;$('snd').textContent=sound?'🔊 Звуки вкл.':'🔇 Звуки выкл.';beep(660)}
+const praise=['Молодец!','Отлично!','Правильно!','Супер!','Здорово!'];
+const rp=()=>praise[Math.floor(Math.random()*praise.length)];
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+function starsHTML(){return '⭐'.repeat(stars)||'☆'}
+
+let voice=true;
+function say(t){if(!voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,' ').replace(/[₁₂]/g,m=>m=='₁'?' один':' два').replace(/\*/g,' умножить на ').replace(/=/g,' равно '));u.lang='ru-RU';u.rate=0.85;const v=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.startsWith('ru'));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function sayNow(t){const o=voice;voice=true;say(t);voice=o}
+function toggleVoice(){voice=!voice;$('vc').textContent=voice?'🗣️ Озвучка вкл.':'🗣️ Озвучка выкл.';if(voice)say('Озвучка включена');else if('speechSynthesis' in window)speechSynthesis.cancel()}
+function rb(t){return `<button class="soft" onclick="sayNow(this.dataset.t)" data-t="${t.replace(/"/g,'&quot;').replace(/<[^>]+>/g,' ')}">🔊 Прочитать</button>`}
+let lessonKey,lessonI,lessonNext;
+function lesson(k,next){lessonKey=k;lessonI=0;lessonNext=next;showLesson()}
+function showLesson(){const L=LESSONS[lessonKey],x=L[lessonI];
+app.innerHTML=`<div class="card"><div class="prog"><i style="width:${(lessonI+1)/L.length*100}%"></i></div><div class="emoji">${x.e}</div><h2 style="text-align:center">${x.t}</h2><p style="text-align:center;font-size:26px">${x.x}</p>
+<div class="row">${rb(x.t+'. '+x.x)}</div>
+<div class="row">${lessonI>0?'<button class="alt" onclick="lessonI--;showLesson()">⬅ Назад</button>':''}
+${lessonI<L.length-1?'<button class="ok" onclick="lessonI++;showLesson()">Дальше ➜</button>':'<button class="ok" onclick="'+lessonNext+'">🎮 Играть!</button>'}</div></div>`;say(x.t+'. '+x.x)}
+function confetti(){const c=document.createElement('canvas');c.width=innerWidth;c.height=innerHeight;c.style.cssText='position:fixed;left:0;top:0;pointer-events:none;z-index:99';document.body.appendChild(c);const g=c.getContext('2d');const P=[];for(let i=0;i<70;i++)P.push({x:innerWidth/2,y:innerHeight/2,vx:(Math.random()-.5)*14,vy:-Math.random()*13-3,r:5+Math.random()*6,h:Math.random()*360,a:1});let f=0;(function t(){g.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.5;p.a-=.012;g.globalAlpha=Math.max(p.a,0);g.fillStyle=`hsl(${p.h},85%,55%)`;g.fillRect(p.x,p.y,p.r,p.r)});if(++f<90)requestAnimationFrame(t);else c.remove()})()}
+
+/* ===== ASSESSMENT ===== */
+let RES=[],mis=0,hnt=0,curLevel='';
+const LVL={low:'Низкий уровень',mid1:'Уровень ниже среднего',mid2:'Средний уровень'};
+const PTS=[100,80,60,40,40];
+function rec(name,m,h){const tutor=(m==='tutor');const pts=tutor?100:PTS[Math.min(4,(m||0)+(h||0))];RES=RES.filter(r=>r.name!==name);RES.push({name,pts,tutor,m:tutor?0:m,h:tutor?0:h})}
+function grade(p){return p>=95?'A':p>=90?'A−':p>=85?'B+':p>=80?'B':p>=75?'B−':p>=70?'C+':p>=65?'C':p>=60?'C−':p>=55?'D+':p>=50?'D':'F'}
+function avg(){return RES.length?Math.round(RES.reduce((s,r)=>s+r.pts,0)/RES.length):0}
+function showResults(next){const a=avg(),zach=a>=50;
+const msg=a>=80?'Ты справился отлично!':a>=50?'Хорошо получилось! Ты молодец!':'Ты старался! Давай попробуем ещё раз — получится лучше!';
+app.innerHTML=`<div class="card"><div class="emoji">🏆</div><h2 style="text-align:center">${msg}</h2>
+<p class="stars">${'⭐'.repeat(Math.max(1,Math.round(a/20)))}</p>
+<p style="text-align:center;font-size:44px;margin:4px"><b>${a} баллов</b></p>
+<p style="text-align:center;font-size:26px">Оценка: <b>${grade(a)}</b> · ${zach?'<span class="good">зачтено ✅</span>':'<span class="try">ещё потренируемся</span>'}</p>
+<div class="row">${rb(msg+' У тебя '+a+' баллов.')}<button class="ok" onclick="${next}">Играть ещё</button><button class="alt" onclick="home()">В меню</button></div></div>
+<div class="card" id="rep"><h2>📋 Лист оценивания (для педагога)</h2>
+<div class="row"><label>ФИО: <input type="text" id="fio" style="width:260px"></label><label>Дата: <input type="text" id="dt" style="width:150px" value="${new Date().toLocaleDateString('ru-RU')}"></label></div>
+<p><b>${LVL[curLevel]||''}</b> · Тема 10. Газовые законы</p>
+<table id="rt"><tr><th>№</th><th>Задание</th><th>Ошибки / подсказки</th><th>Баллы</th></tr>
+${RES.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${r.name}</td><td>${r.tutor?'оценивает педагог':r.m+' / '+r.h}</td><td>${r.tutor?`<select onchange="RES[${i}].pts=+this.value;updRes()" style="font-size:18px">${[100,80,60,40,0].map(v=>`<option ${v===r.pts?'selected':''}>${v}</option>`).join('')}</select>`:r.pts}</td></tr>`).join('')}
+<tr><th colspan="3" style="text-align:right">Средний балл</th><th id="tot">${a}</th></tr></table>
+<p id="gr2" style="font-size:22px"><b>Оценка: ${grade(a)} · ${zach?'зачтено':'не зачтено'}</b></p>
+<p class="small">Баллы за задание: без ошибок и подсказок — 100; одна ошибка или подсказка — 80; две — 60; три и больше — 40; не выполнено — 0. Задания-действия (опыты, лаборатория) оценивает педагог или тьютор по уровню помощи. Шкала: A 95–100, A− 90–94, B+ 85–89, B 80–84, B− 75–79, C+ 70–74, C 65–69, C− 60–64, D+ 55–59, D 50–54, F 0–49. Зачёт — от 50 баллов.</p>
+<div class="row"><button class="soft" onclick="window.print()">🖨️ Печать / PDF</button></div></div>`;
+say(msg+' У тебя '+a+' баллов.');confetti()}
+function updRes(){const a=avg();$('tot').textContent=a;$('gr2').innerHTML='<b>Оценка: '+grade(a)+' · '+(a>=50?'зачтено':'не зачтено')+'</b>'}
+function done(next){showResults(next)}
+
+
+/* ===== МАТЕМАТИКА ТЕМА 16: ЛОГАРИФМИЧЕСКАЯ ФУНКЦИЯ И СПИРАЛЬ, УРОВЕНЬ А ===== */
+const END='Спираль нарисована, график построен! Ты настоящий математик-музыкант!';
+const STORY=['Улитка Ули любит музыку.','У неё дом-спираль. И внутри уха у каждого из нас тоже есть улитка, она слышит музыку!','Помоги Ули: нарисуй спираль, посчитай ступеньки и построй график.','Начнём?'];
+LVL.f='Математика. Тема 16. Логарифмическая функция и спираль, уровень А';
+const LESSONS={f:[
+{e:'🐌',t:'Спираль',x:'Спираль — это линия, которая закручивается. Такой домик у улитки и ракушки.'},
+{e:'👂',t:'Улитка в ухе',x:'Внутри уха есть трубочка в форме спирали. Её называют улитка. Она помогает слышать музыку.'},
+{e:'🪜',t:'Ступеньки',x:'Сколько ступенек до числа? До двух — одна. До четырёх — две. До восьми — три. Это логарифм.'},
+{e:'📈',t:'График',x:'Если нарисовать ступеньки на графике, получится кривая. Она сначала идёт вверх быстро, а потом всё медленнее.'},
+{e:'🎵',t:'Музыка',x:'Звуки в музыке тоже растут по такому правилу. Запоминать формулы не нужно.'}]};
+function glossary(){const all=[['Спираль','линия, которая закручивается'],['Улитка','домик-спираль; ещё часть уха'],['Логарифм','сколько ступенек до числа'],['График','картинка роста']];
+app.innerHTML='<div class="card"><h2>📖 Словарик</h2><table>'+all.map(a=>`<tr><td style="font-size:26px"><b>${a[0]}</b></td><td style="font-size:22px">${a[1]}</td><td>${rb(a[0]+'. '+a[1])}</td></tr>`).join('')+'</table><div class="row"><button class="alt" onclick="home()">В меню</button></div></div>'}
+function startF(){RES=[];curLevel='f';mis=0;hnt=0;stepSpiral()}
+/* 1. Нарисуй спираль по точкам */
+function stepSpiral(){const W=700,H=420,N=20,P=[];for(let i=0;i<N;i++){const t=i*0.5,r=10*Math.exp(0.30*t);P.push([350+r*Math.cos(t)*1.0,215-r*Math.sin(t)*1.0])}let k=0;
+app.innerHTML=`<div class="card"><h2 style="text-align:center">Нарисуй спираль улитки</h2><div class="row">${rb('Нажимай на точки по порядку, начиная с самой маленькой в центре. Получится спираль.')}</div><div class="prog"><i id="pb"></i></div><div class="msg" id="m">Нажми на красную точку в центре</div>
+<canvas id="cv" width="700" height="420" style="width:100%;border:3px solid var(--blue);border-radius:12px;background:#fff"></canvas></div>`;
+const cv=$('cv'),g=cv.getContext('2d');
+function draw(){g.clearRect(0,0,W,H);if(k>1){g.strokeStyle='#2d6cdf';g.lineWidth=6;g.lineJoin='round';g.beginPath();for(let i=0;i<k;i++)i?g.lineTo(P[i][0],P[i][1]):g.moveTo(P[i][0],P[i][1]);g.stroke()}
+P.forEach((p,i)=>{g.beginPath();g.arc(p[0],p[1],i<k?6:i===k?15:11,0,7);g.fillStyle=i<k?'#2d6cdf':i===k?'#e53935':'#ef9a9a';g.fill();if(i>=k){g.fillStyle='#fff';g.font='bold 14px sans-serif';g.textAlign='center';g.fillText(i+1,p[0],p[1]+5)}});
+if(k>=N){g.font='80px serif';g.textAlign='center';g.fillText('🐌',350+0,60)}if(cv.isConnected)requestAnimationFrame(draw)}draw();say('Нажимай на точки по порядку, начиная с самой маленькой в центре. Получится спираль.');
+cv.onclick=e=>{const r=cv.getBoundingClientRect(),s=W/r.width,x=(e.clientX-r.left)*s,y=(e.clientY-r.top)*s;if(k>=N)return;const p=P[k];if(Math.hypot(x-p[0],y-p[1])<(k<4?22:26)){k++;beep(300+k*40,.08);$('pb').style.width=k/N*100+'%';if(k<N)$('m').textContent='Нажми на точку '+(k+1);else{$('m').innerHTML='<span class="good">Получилась спираль! ⭐</span>';rec('Нарисовать спираль по точкам','tutor');confetti();say('Получилась спираль! Молодец!');setTimeout(stepSp2,2800)}}else{beep(250,.1);$('m').innerHTML='<span class="try">Нажми на красную точку с номером '+(k+1)+'</span>'}}}
+/* выбор из двух */
+function mkChoose(list,next,title){let qi=0;
+function ask(){mis=0;hnt=0;const x=list[qi];const o=shuffle(x.a.map((t,i)=>({t,i})));
+app.innerHTML=`<div class="card"><h2 style="text-align:center">${title}</h2><div class="row" style="font-size:30px">${x.pic||''}</div><h2 style="text-align:center">${x.q}</h2><div class="row">${rb(x.q+' '+x.a.map(t=>t.replace(/<[^>]+>/g,' ')).join(' или '))}</div><div class="msg" id="m"></div>
+<div class="row">${o.map(v=>`<button class="alt" style="width:45%;min-height:140px;font-size:28px" onclick="ciPick(${v.i===x.c},this)">${v.t}</button>`).join('')}</div><div class="row"><button class="soft" onclick="hnt++;$('hh').style.display='block';sayNow('${x.h}')">💡 Подсказка</button></div><div class="hint" id="hh" style="display:none">${x.h}</div></div>`;say(x.q)}
+window.ciPick=(ok,b)=>{if(ok){rec(list[qi].name,mis,hnt);$('m').innerHTML='<span class="good">'+rp()+' ⭐</span>';say('Правильно!');confetti();beep(700);qi++;setTimeout(()=>qi>=list.length?next():ask(),1200)}else{mis++;$('m').innerHTML='<span class="try">Попробуй ещё раз.</span>';say('Попробуй ещё раз');b.style.opacity=.35;beep(250)}};ask()}
+const bg=(e,t)=>`<span style="font-size:70px">${e}</span><br>${t}`;
+/* 2. Где спираль */
+function stepSp2(){mkChoose([
+{q:'Где есть спираль?',a:[bg('🐚','ракушка'),bg('📏','линейка')],c:0,h:'Ракушка и улитка закручены спиралью.',name:'Где спираль: ракушка'},
+{q:'Какая часть уха слышит музыку и похожа на спираль?',a:[bg('👂','улитка'),bg('🦶','нога')],c:0,h:'В ухе есть улитка — трубочка-спираль.',name:'Улитка в ухе'},
+{q:'Что закручивается спиралью?',a:[bg('🌀','спираль'),bg('⬜','квадрат')],c:0,h:'Спираль закручивается.',name:'Спираль закручивается'}],stepSteps,'Спираль вокруг нас')}
+/* 3. Ступеньки (логарифм) */
+function stepSteps(){mkChoose([
+{q:'Сколько ступенек до числа 2?',pic:'1 → 2',a:['1','2'],c:0,h:'Одна ступенька: умножили на 2.',name:'Логарифм: 2 — 1 ступенька'},
+{q:'Сколько ступенек до числа 4?',pic:'1 → 2 → 4',a:['2','4'],c:0,h:'Умножаем на 2 два раза.',name:'Логарифм: 4 — 2 ступеньки'},
+{q:'Сколько ступенек до числа 8?',pic:'1 → 2 → 4 → 8',a:['3','8'],c:0,h:'Умножаем на 2 три раза.',name:'Логарифм: 8 — 3 ступеньки'}],stepPlot,'Считаем ступеньки')}
+/* 4. График по точкам */
+function stepPlot(){const P=[[1,0],[2,1],[4,2],[8,3],[16,4]];let k=0;const W=700,H=420,X=x=>90+x*34,Y=y=>370-y*70;
+app.innerHTML=`<div class="card"><h2 style="text-align:center">Нарисуй график ступенек</h2><div class="row">${rb('Нажимай на точки по порядку: один, два, три, четыре, пять.')}</div><div class="msg" id="m">Нажми на точку 1</div>
+<canvas id="cv" width="700" height="420" style="width:100%;border:3px solid var(--blue);border-radius:12px;background:#fff"></canvas></div>`;
+const cv=$('cv'),g=cv.getContext('2d');
+function draw(){g.clearRect(0,0,W,H);g.strokeStyle='#ccd';g.lineWidth=1;[1,2,4,8,16].forEach(x=>{g.beginPath();g.moveTo(X(x),30);g.lineTo(X(x),370);g.stroke()});for(let y=0;y<=4;y++){g.beginPath();g.moveTo(60,Y(y));g.lineTo(660,Y(y));g.stroke()}
+g.strokeStyle='#000';g.lineWidth=3;g.beginPath();g.moveTo(60,370);g.lineTo(660,370);g.moveTo(90,390);g.lineTo(90,20);g.stroke();g.fillStyle='#333';g.font='16px sans-serif';g.textAlign='center';[1,2,4,8,16].forEach(x=>g.fillText(x,X(x),392));g.textAlign='right';for(let y=0;y<=4;y++)g.fillText(y,80,Y(y)+5);g.textAlign='center';g.fillText('число',640,392);g.fillText('ступеньки',60,24);
+if(k>1){g.strokeStyle='#2d6cdf';g.lineWidth=5;g.beginPath();for(let i=0;i<k;i++){const px=X(P[i][0]),py=Y(P[i][1]);i?g.lineTo(px,py):g.moveTo(px,py)}g.stroke()}
+P.forEach((p,i)=>{g.beginPath();g.arc(X(p[0]),Y(p[1]),i<k?9:13,0,7);g.fillStyle=i<k?'#2d6cdf':i===k?'#e53935':'#ef9a9a';g.fill();if(i>=k){g.fillStyle='#fff';g.font='bold 18px sans-serif';g.textAlign='center';g.fillText(i+1,X(p[0]),Y(p[1])+6)}});
+if(cv.isConnected)requestAnimationFrame(draw)}draw();say('Нажимай на точки по порядку: один, два, три, четыре, пять.');
+cv.onclick=e=>{const r=cv.getBoundingClientRect(),s=W/r.width,x=(e.clientX-r.left)*s,y=(e.clientY-r.top)*s;if(k>=P.length)return;const p=P[k];if(Math.hypot(x-X(p[0]),y-Y(p[1]))<28){k++;beep(400+k*80,.1);if(k<P.length)$('m').textContent='Нажми на точку '+(k+1);else{$('m').innerHTML='<span class="good">Получился график! ⭐</span>';rec('График ступенек по точкам','tutor');confetti();say('Получился график! Молодец!');setTimeout(stepEnd,2800)}}else{beep(250,.1);$('m').innerHTML='<span class="try">Нажми на красную точку с номером '+(k+1)+'</span>'}}}
+/* 5. Вопросы про график */
+const sC='<svg width="170" height="110" viewBox="0 0 170 110"><path d="M10 100 L160 100 M10 100 L10 10" stroke="#000" stroke-width="3" fill="none"/><path d="M12 98 C20 40 60 28 158 22" stroke="#2d6cdf" stroke-width="5" fill="none"/></svg>';
+const sL='<svg width="170" height="110" viewBox="0 0 170 110"><path d="M10 100 L160 100 M10 100 L10 10" stroke="#000" stroke-width="3" fill="none"/><path d="M12 98 L158 12" stroke="#2d6cdf" stroke-width="5" fill="none"/></svg>';
+function stepEnd(){mkChoose([
+{q:'Какой график сначала растёт быстро, а потом всё медленнее?',a:[sC+'<br>кривая',sL+'<br>прямая'],c:0,h:'Кривая выгибается и почти ложится.',name:'График логарифма: растёт медленнее'},
+{q:'Ступеньки до большого числа считать:',a:['мало, их растёт медленно','очень много сразу'],c:0,h:'До 16 — всего 4 ступеньки.',name:'Ступенек мало'},
+{q:'Спираль улитки закручивается:',a:['всё шире','всё уже до точки'],c:0,h:'Спираль улитки расширяется.',name:'Спираль расширяется'}],()=>showResults("lesson('f','startF()')"),'Ответь на вопрос')}
+function home(){const txt=STORY.join(' ');
+app.innerHTML=`<div class="card"><div class="emoji">🐌🎵</div><h2 style="text-align:center">Улитка Ули</h2>${STORY.map(p=>'<p style="text-align:center;font-size:28px">'+p+'</p>').join('')}
+<div class="row">${rb(txt)}</div><div class="row"><button class="big ok" onclick="lesson('f','startF()')">🐌 Начать!</button></div></div>`;say(txt)}
+
+home();
+</script></body></html>
